@@ -75,33 +75,87 @@ An all-in-one, drop-in replacement for `qb-vehiclekeys` and `qbx_vehiclekeys` bu
        INDEX `idx_citizenid` (`citizenid`)
    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
    ```
-5. **Configure `ox_inventory` (If Applicable):** Add `lockpick`, `advancedlockpick`, and `keycloner` to `ox_inventory/data/items.lua`:
-   ```lua
-   ['lockpick'] = {
-       label = 'Lockpick',
-       weight = 160,
-       client = {
-           export = 'crx_vehiclekeys.UseLockpick'
-       }
-   },
+5. **Configure Inventory Items:** Add `lockpick`, `advancedlockpick`, and `keycloner` to your inventory system:
 
-   ['advancedlockpick'] = {
-       label = 'Advanced Lockpick',
-       weight = 200,
-       client = {
-           export = 'crx_vehiclekeys.UseLockpick'
-       }
-   },
+   - **`ox_inventory` (`ox_inventory/data/items.lua`):**
+     ```lua
+     ['lockpick'] = {
+         label = 'Lockpick',
+         weight = 160,
+         client = {
+             export = 'crx_vehiclekeys.UseLockpick'
+         }
+     },
 
-   ['keycloner'] = {
-       label = 'Key Fob Cloner',
-       weight = 250,
-       client = {
-           export = 'crx_vehiclekeys.UseKeyCloner'
-       }
-   },
-   ```
-   *(For `qb-inventory` or `ps-inventory`, add `lockpick`, `advancedlockpick`, and `keycloner` to `qb-core/shared/items.lua` with `useable = true`—they are registered automatically.)*
+     ['advancedlockpick'] = {
+         label = 'Advanced Lockpick',
+         weight = 200,
+         client = {
+             export = 'crx_vehiclekeys.UseLockpick'
+         }
+     },
+
+     ['keycloner'] = {
+         label = 'Key Fob Cloner',
+         weight = 250,
+         client = {
+             export = 'crx_vehiclekeys.UseKeyCloner'
+         }
+     },
+     ```
+
+   - **`qb-inventory` / `ps-inventory` / `qs-inventory` (`qb-core/shared/items.lua`):**
+     *(Usable item callbacks are registered automatically by `crx_vehiclekeys`)*
+     ```lua
+     ['lockpick'] = {
+         ['name'] = 'lockpick',
+         ['label'] = 'Lockpick',
+         ['weight'] = 160,
+         ['type'] = 'item',
+         ['image'] = 'lockpick.png',
+         ['unique'] = false,
+         ['useable'] = true,
+         ['shouldClose'] = true,
+         ['combinable'] = nil,
+         ['description'] = 'A basic lockpick set for doors and ignitions.'
+     },
+
+     ['advancedlockpick'] = {
+         ['name'] = 'advancedlockpick',
+         ['label'] = 'Advanced Lockpick',
+         ['weight'] = 200,
+         ['type'] = 'item',
+         ['image'] = 'advancedlockpick.png',
+         ['unique'] = false,
+         ['useable'] = true,
+         ['shouldClose'] = true,
+         ['combinable'] = nil,
+         ['description'] = 'High-grade tension tools and picks.'
+     },
+
+     ['keycloner'] = {
+         ['name'] = 'keycloner',
+         ['label'] = 'Key Fob Cloner',
+         ['weight'] = 250,
+         ['type'] = 'item',
+         ['image'] = 'keycloner.png',
+         ['unique'] = false,
+         ['useable'] = true,
+         ['shouldClose'] = true,
+         ['combinable'] = nil,
+         ['description'] = 'Handheld RF scanner used to clone nearby vehicle key fobs.'
+     },
+     ```
+
+   - **ESX (`items` SQL table):**
+     *(Usable item callbacks are registered automatically by `crx_vehiclekeys`)*
+     ```sql
+     INSERT INTO `items` (`name`, `label`, `weight`, `rare`, `can_remove`) VALUES
+         ('lockpick', 'Lockpick', 1, 0, 1),
+         ('advancedlockpick', 'Advanced Lockpick', 1, 0, 1),
+         ('keycloner', 'Key Fob Cloner', 1, 0, 1);
+     ```
+
 6. **Customize:** Adjust keybinds, timers, distances, chances, and blacklists in `config.lua`.
 
 ---
