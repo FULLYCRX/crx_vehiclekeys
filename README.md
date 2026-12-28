@@ -8,22 +8,31 @@ An all-in-one, drop-in replacement for `qb-vehiclekeys` and `qbx_vehiclekeys` bu
 
 - **Drop-In Compatibility:** Provides native exports, cross-resource export handlers (`__cfx_export_*`), and events for `qb-vehiclekeys` and `qbx_vehiclekeys`, ensuring seamless compatibility with existing garage, dealership, and police scripts.
 - **Persistent Per-Character Keys (`oxmysql`):** Automatically creates a `crx_vehiclekeys` SQL table and saves keys per character (`citizenid` / `identifier`). Fully compatible with `qb-multicharacter` (each character has their own separate keyring) and includes a JSON fallback when `oxmysql` is not present.
+- **GTA 6-Style Key Fob Cloner (`keycloner`):**
+  - Use within **8 meters** (configurable `5–10m`) of a locked vehicle to pull out a signal scanner and open the circular frequency dial UI.
+  - Move your mouse around the dial until the ring shakes and glows red to lock onto the key fob frequency—unlocking the doors and adding the vehicle's keys to your character permanently.
 - **Third-Eye Door Lockpicking:** Target the driver-side door (`ox_target`, `qb-target`, `qtarget`) with a lockpick to trigger a 4-stage `ox_lib` WASD skill check (**4x Medium** for normal `lockpick`, **4x Easy** for `advancedlockpick`).
-  - Picking the door does **not** alert police.
+  - Picking a civilian door does **not** alert police.
   - Failing more than 3 times (on the 4th fail) jams the door lock, sets off the car alarm, alerts police, and requires smashing the driver window to get inside.
-- **Custom HTML Wire Hotwiring:** Use a `lockpick` or `advancedlockpick` inside a vehicle to open an *Among Us*-style wire connection minigame to jump the ignition.
+  - Lockpicking or hotwiring any **Emergency Vehicle** (Class `18`) triggers the car alarm and police dispatch **immediately**.
+- **Custom HTML Wire Hotwiring:** Use a `lockpick` or `advancedlockpick` inside a vehicle to open an *Among Us*-style wire connection minigame to jump the starter.
 - **Smart Police Dispatch & Car Alarms:**
-  - Smashing the driver-side window lets you enter the vehicle immediately without keys, triggers a single-cycle car alarm, and sends 1 police dispatch alert.
+  - Smashing the driver-side window of a locked vehicle from outside lets you enter immediately without keys, triggers a single-cycle car alarm, and sends 1 police dispatch alert (crash/driving damage never triggers false alarms).
   - Hotwiring triggers the car alarm and police dispatch—**unless** the window was already smashed or the lock was jammed, preventing duplicate police alerts on the same vehicle.
 - **3-Second Armed NPC Hijacking & Carjacking:**
-  - Aim a firearm at an NPC driver for 3 seconds (`ox_lib` progress bar) or throw an NPC driver out of their car to take the keys.
-  - Hijacking does **not** trigger the car alarm; instead, the NPC flees on foot with a phone in hand and calls police dispatch.
+  - Aim a firearm at a non-law-enforcement NPC driver for 3 seconds (`ox_lib` progress bar). The driver waits inside with their hands up until the progress bar finishes, then hands over the keys, steps out, and flees on foot with a phone in hand calling the police (without despawning).
+  - If the driver is killed before the 3 seconds finish, the hijack fails immediately—you can still walk up and throw their body out of the driver's seat to take the keys.
+  - Law enforcement peds (Cop, Highway Cop, Sheriff, FIB, SWAT) cannot be hijacked.
+- **Trunk Hiding & Removal:**
+  - Third-eye the trunk (`Get in Trunk`) on any unlocked vehicle with a trunk to climb inside during a 3-second sequence with an exterior passenger-style camera view.
+  - Press **`Backspace`** or **`ESC`** to climb out (blocked if someone locks the car from the outside), or have another player third-eye the trunk and select **`Remove Person from Trunk`**.
+- **Locked Door Exit Prevention:** Players seated inside a locked vehicle cannot exit (`F` is disabled) until the vehicle is unlocked.
 - **Deceased Drivers & Vehicle Search:**
   - Pulling a deceased NPC driver from the driver's seat grants the keys.
   - Press **`H`** while in the driver's seat of a keyless vehicle to search the interior for keys or loose cash.
 - **vMenu / Spawner Support:** Automatically grants and saves keys when spawning vehicles via vMenu or spawner menus.
 - **Key Fob & Commands:** Toggle locks with **`L`** (configurable keybind), `/lockcar`, `/unlockcar`, `/givekeys [id]`, and admin `/addkeys [id] [plate]` with chat autocomplete suggestions.
-- **Keep Engine Running:** Hold **`F`** while exiting a running vehicle to leave the engine and lights on.
+- **Keep Engine Running:** Hold **`F`** while exiting an unlocked running vehicle to leave the engine and lights on.
 
 ---
 
@@ -41,8 +50,8 @@ An all-in-one, drop-in replacement for `qb-vehiclekeys` and `qbx_vehiclekeys` bu
 
 ## Dependencies
 
-- [ox_lib](https://github.com/overextended/ox)
-- [oxmysql](https://github.com/overextended/oxmysql) *(recommended for persistent per-character SQL storage)*
+- [ox_lib](https://github.com)
+- [oxmysql](https://github.com) *(recommended for persistent per-character SQL storage)*
 
 ---
 
@@ -66,7 +75,7 @@ An all-in-one, drop-in replacement for `qb-vehiclekeys` and `qbx_vehiclekeys` bu
        INDEX `idx_citizenid` (`citizenid`)
    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
    ```
-5. **Configure `ox_inventory` (If Applicable):** Add the client export to both `lockpick` and `advancedlockpick` in `ox_inventory/data/items.lua`:
+5. **Configure `ox_inventory` (If Applicable):** Add `lockpick`, `advancedlockpick`, and `keycloner` to `ox_inventory/data/items.lua`:
    ```lua
    ['lockpick'] = {
        label = 'Lockpick',
@@ -83,8 +92,17 @@ An all-in-one, drop-in replacement for `qb-vehiclekeys` and `qbx_vehiclekeys` bu
            export = 'crx_vehiclekeys.UseLockpick'
        }
    },
+
+   ['keycloner'] = {
+       label = 'Key Fob Cloner',
+       weight = 250,
+       client = {
+           export = 'crx_vehiclekeys.UseKeyCloner'
+       }
+   },
    ```
-6. **Customize:** Adjust keybinds, timers, chances, and overrides in `config.lua`.
+   *(For `qb-inventory` or `ps-inventory`, add `lockpick`, `advancedlockpick`, and `keycloner` to `qb-core/shared/items.lua` with `useable = true`—they are registered automatically.)*
+6. **Customize:** Adjust keybinds, timers, distances, chances, and blacklists in `config.lua`.
 
 ---
 
@@ -94,7 +112,8 @@ An all-in-one, drop-in replacement for `qb-vehiclekeys` and `qbx_vehiclekeys` bu
 | :--- | :--- |
 | **`L`** | Toggle lock/unlock on your nearest keyed vehicle |
 | **`H`** | Search the vehicle interior for keys or cash (when seated without keys) |
-| **Hold `F`** | Exit the vehicle while leaving the engine running |
+| **Hold `F`** | Exit an unlocked vehicle while leaving the engine running |
+| **`Backspace` / `ESC`** | Climb out of a trunk (when hiding inside an unlocked vehicle) |
 | `/lockcar` | Lock your nearby vehicle |
 | `/unlockcar` | Unlock your nearby vehicle |
 | `/givekeys [id]` | Give keys for your current/nearest vehicle to a player (or closest player if ID omitted) |
@@ -117,6 +136,9 @@ exports['crx_vehiclekeys']:RemoveKeys(plate)
 
 -- Trigger lockpick / hotwire action
 exports['crx_vehiclekeys']:UseLockpick()
+
+-- Trigger GTA 6-style key fob cloner scanner
+exports['crx_vehiclekeys']:UseKeyCloner()
 ```
 
 ### Server Exports
